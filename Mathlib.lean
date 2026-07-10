@@ -5741,6 +5741,7 @@ public import Mathlib.NumberTheory.FermatPsp
 public import Mathlib.NumberTheory.FrobeniusNumber
 public import Mathlib.NumberTheory.FunctionField
 public import Mathlib.NumberTheory.GaussSum
+public import Mathlib.NumberTheory.GaussSumNorm
 public import Mathlib.NumberTheory.Harmonic.Bounds
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
@@ -6992,6 +6993,7 @@ public import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.RootsOfUnity.Lemmas
 public import Mathlib.RingTheory.RootsOfUnity.Minpoly
+public import Mathlib.RingTheory.RootsOfUnity.OddOrthogonality
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
