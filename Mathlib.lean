@@ -944,6 +944,7 @@ public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.List
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Ring.List
+public import Mathlib.Algebra.Order.BigOperators.TailBounds
 public import Mathlib.Algebra.Order.BigOperators.Ring.Multiset
 public import Mathlib.Algebra.Order.CauSeq.Basic
 public import Mathlib.Algebra.Order.CauSeq.BigOperators
