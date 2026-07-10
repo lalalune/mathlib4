@@ -3527,6 +3527,7 @@ public import Mathlib.Combinatorics.Additive.AP.Three.Defs
 public import Mathlib.Combinatorics.Additive.ApproximateSubgroup
 public import Mathlib.Combinatorics.Additive.CauchyDavenport
 public import Mathlib.Combinatorics.Additive.Convolution
+public import Mathlib.Combinatorics.Additive.ConvolutionEnergy
 public import Mathlib.Combinatorics.Additive.Corner.Defs
 public import Mathlib.Combinatorics.Additive.Corner.Roth
 public import Mathlib.Combinatorics.Additive.CovBySMul
@@ -3535,7 +3536,9 @@ public import Mathlib.Combinatorics.Additive.DoublingConst
 public import Mathlib.Combinatorics.Additive.ETransform
 public import Mathlib.Combinatorics.Additive.Energy
 public import Mathlib.Combinatorics.Additive.ErdosGinzburgZiv
+public import Mathlib.Combinatorics.Additive.ErdosHeilbronn
 public import Mathlib.Combinatorics.Additive.FreimanHom
+public import Mathlib.Combinatorics.Additive.HigherEnergy
 public import Mathlib.Combinatorics.Additive.PluenneckeRuzsa
 public import Mathlib.Combinatorics.Additive.Randomisation
 public import Mathlib.Combinatorics.Additive.RuzsaCovering
