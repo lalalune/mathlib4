@@ -908,6 +908,19 @@ lemma Polynomial.toMvPolynomial_inj {i : σ} {p q : R[X]} :
     toMvPolynomial (R := R) i p = toMvPolynomial i q ↔ p = q :=
   ⟨fun h ↦ Polynomial.toMvPolynomial_injective i h, fun h ↦ by rw [h]⟩
 
+/-- The total degree of `p.toMvPolynomial i` is at most the degree of `p`. -/
+lemma Polynomial.toMvPolynomial_totalDegree_le [Nontrivial R] (p : R[X]) (i : σ) :
+    (p.toMvPolynomial i).totalDegree ≤ p.natDegree := by
+  rw [p.as_sum_support, map_sum]
+  refine MvPolynomial.totalDegree_finsetSum_le ?_
+  intro n hn
+  simp only [Polynomial.toMvPolynomial, Polynomial.aeval_monomial, MvPolynomial.algebraMap_eq]
+  rw [← Polynomial.as_sum_support p]
+  apply (MvPolynomial.totalDegree_mul _ _).trans
+  simp only [MvPolynomial.totalDegree_C, zero_add]
+  rw [MvPolynomial.totalDegree_X_pow] -- this requires `[Nontrivial R]`
+  exact Polynomial.le_natDegree_of_mem_supp n hn
+
 @[simp]
 lemma MvPolynomial.eval_comp_toMvPolynomial (f : σ → R) (i : σ) :
     (eval f).comp (toMvPolynomial (R := R) i) = Polynomial.evalRingHom (f i) := by

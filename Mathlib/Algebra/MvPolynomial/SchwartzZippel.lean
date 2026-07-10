@@ -6,6 +6,7 @@ Authors: Bolton Bailey, Yaël Dillies, Andrew Yang
 module
 
 public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Algebra.Order.GroupWithZero.Finset
@@ -14,6 +15,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Data.Fin.Tuple.Finset
 public import Mathlib.Tactic.Positivity.Finset
 public import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # The Schwartz-Zippel lemma
@@ -200,5 +202,198 @@ lemma schwartz_zippel_totalDegree {n} {p : MvPolynomial (Fin n) R} (hp : p ≠ 0
       simp_rw [totalDegree, Nat.cast_finsetSup]
       rw [sup_div₀ (by positivity)]
       simp [← sum_div, Finsupp.sum_fintype]
+
+
+/-!
+### Existence forms
+
+When the total degree is strictly below the sample-set size, the counting bound forces the
+zero set to be a proper subset of the cube, so a non-vanishing point exists; multiplying by
+the Vandermonde difference product upgrades this to a non-vanishing point with pairwise
+distinct coordinates.
+-/
+
+section ExistenceForms
+
+omit [DecidableEq R]
+
+/-- **Schwartz-Zippel, existence form (Finset version).** Over an integral domain `R`, a
+nonzero polynomial `p` whose total degree is strictly below the size of a sample set `S` has
+a point `f : Fin n → R` with all coordinates in `S` at which `eval f p ≠ 0`. -/
+theorem exists_eval_ne_zero_of_totalDegree_lt_card_finset {n : ℕ}
+    {p : MvPolynomial (Fin n) R} (hp : p ≠ 0) (S : Finset R)
+    (hdeg : p.totalDegree < #S) :
+    ∃ f : Fin n → R, (∀ i, f i ∈ S) ∧ eval f p ≠ 0 := by
+  classical
+  set Z : Finset (Fin n → R) := {f ∈ piFinset fun _ ↦ S | eval f p = 0} with hZ
+  have hScard_pos : 0 < #S := lt_of_le_of_lt (Nat.zero_le _) hdeg
+  have hSne : S.Nonempty := Finset.card_pos.mp hScard_pos
+  have hsz : (#Z : ℚ≥0) / ((#S : ℚ≥0) ^ n) ≤ p.totalDegree / #S :=
+    schwartz_zippel_totalDegree hp S
+  -- From `#Z / #S ^ n ≤ deg / #S` and `deg < #S` we get `#Z * #S < #S * #S ^ n`.
+  have hScast : (0 : ℚ≥0) < (#S : ℚ≥0) := by exact_mod_cast hScard_pos
+  have hbound : (#Z : ℚ≥0) * #S < (#S : ℚ≥0) * ((#S : ℚ≥0) ^ n) := by
+    have hdeg' : (p.totalDegree : ℚ≥0) < (#S : ℚ≥0) := by exact_mod_cast hdeg
+    calc (#Z : ℚ≥0) * #S
+        = ((#Z : ℚ≥0) / ((#S : ℚ≥0) ^ n)) * (((#S : ℚ≥0) ^ n) * #S) := by
+          field_simp
+      _ ≤ ((p.totalDegree : ℚ≥0) / #S) * (((#S : ℚ≥0) ^ n) * #S) := by
+          gcongr
+      _ = (p.totalDegree : ℚ≥0) * ((#S : ℚ≥0) ^ n) := by
+          field_simp
+      _ < (#S : ℚ≥0) * ((#S : ℚ≥0) ^ n) := by gcongr
+  -- Cancel `#S > 0` to get `#Z < #S ^ n`, the cardinality of the cube.
+  have hZlt : #Z < #(piFinset fun _ : Fin n ↦ S) := by
+    rw [card_piFinset_const]
+    have hkey : (#Z : ℚ≥0) < ((#S : ℚ≥0) ^ n) := by
+      have h := hbound
+      rw [mul_comm (#S : ℚ≥0) ((#S : ℚ≥0) ^ n)] at h
+      exact lt_of_mul_lt_mul_right h (le_of_lt hScast)
+    exact_mod_cast hkey
+  obtain ⟨f, hf⟩ := Finset.sdiff_nonempty_of_card_lt_card hZlt
+  rw [Finset.mem_sdiff] at hf
+  refine ⟨f, fun i => mem_piFinset.mp hf.1 i, fun hcontra => ?_⟩
+  exact hf.2 (Finset.mem_filter.mpr ⟨hf.1, hcontra⟩)
+
+/-- **Schwartz-Zippel, existence form over a finite field.** A nonzero polynomial `p` whose
+total degree is strictly below `Fintype.card F` has a point `r` with `eval r p ≠ 0`. -/
+theorem exists_eval_ne_zero_of_totalDegree_lt_card {F : Type*} [Field F] [Fintype F]
+    {n : ℕ} {p : MvPolynomial (Fin n) F} (hp : p ≠ 0)
+    (hdeg : p.totalDegree < Fintype.card F) :
+    ∃ r : Fin n → F, eval r p ≠ 0 := by
+  classical
+  obtain ⟨f, _, hf⟩ := exists_eval_ne_zero_of_totalDegree_lt_card_finset hp
+    (S := (Finset.univ : Finset F)) (by simpa [Finset.card_univ] using hdeg)
+  exact ⟨f, hf⟩
+
+/-! ### Distinct-coordinate upgrade -/
+
+/-- The Vandermonde difference polynomial `∏ i < j, (X i - X j)` in `n` variables. -/
+noncomputable def vandermondeDiff (R : Type*) [CommRing R] (n : ℕ) :
+    MvPolynomial (Fin n) R :=
+  ∏ q ∈ {q : Fin n × Fin n | q.1 < q.2}, (X q.1 - X q.2)
+
+/-- A point evaluates the Vandermonde difference to a nonzero value iff its coordinates are
+pairwise distinct (over a domain). -/
+theorem eval_vandermondeDiff_ne_zero_iff {n : ℕ} (f : Fin n → R) :
+    eval f (vandermondeDiff R n) ≠ 0 ↔ Function.Injective f := by
+  classical
+  rw [vandermondeDiff, map_prod, Finset.prod_ne_zero_iff]
+  constructor
+  · intro h i j hij
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have := h (i, j) (by simpa using hlt)
+      simp [hij] at this
+    · have := h (j, i) (by simpa using hgt)
+      simp [hij] at this
+  · intro hinj q hq
+    rw [Finset.mem_filter] at hq
+    simp only [map_sub, eval_X, sub_ne_zero]
+    exact fun hcontra => (ne_of_lt hq.2) (hinj hcontra)
+
+/-- The total degree of the Vandermonde difference is at most `n * (n - 1) / 2`. -/
+theorem totalDegree_vandermondeDiff_le {n : ℕ} :
+    (vandermondeDiff R n).totalDegree ≤ n * (n - 1) / 2 := by
+  classical
+  rw [vandermondeDiff]
+  refine le_trans (totalDegree_finsetProd _ _) ?_
+  have hbound : ∀ q ∈ ({q : Fin n × Fin n | q.1 < q.2} : Finset _),
+      (X (R := R) q.1 - X q.2).totalDegree ≤ 1 := by
+    intro q _
+    refine le_trans (totalDegree_sub _ _) ?_
+    simp [totalDegree_X]
+  refine le_trans (Finset.sum_le_sum hbound) ?_
+  rw [Finset.sum_const, smul_eq_mul, mul_one]
+  -- the number of strict pairs is `n * (n - 1) / 2`.
+  have hcard : #({q : Fin n × Fin n | q.1 < q.2} : Finset _) = n * (n - 1) / 2 := by
+    rw [← Finset.sum_range_id n]
+    -- fiber the strict pairs over the second coordinate `j`; each fiber has `j` elements.
+    rw [Finset.card_eq_sum_card_fiberwise
+      (f := fun q : Fin n × Fin n => (q.2 : ℕ)) (t := Finset.range n)
+      (fun q _ => by simp [q.2.2])]
+    refine Finset.sum_congr rfl ?_
+    intro j hj
+    rw [Finset.mem_range] at hj
+    have hjlt : j < n := hj
+    have hstep : #({q ∈ ({q : Fin n × Fin n | q.1 < q.2} : Finset _) | (q.2 : ℕ) = j}) = j := by
+      rw [Finset.filter_filter]
+      have hbij : #({q : Fin n × Fin n | q.1 < q.2 ∧ (q.2 : ℕ) = j} : Finset _)
+          = #({i : Fin n | (i : ℕ) < j} : Finset _) := by
+        apply Finset.card_bij (fun q _ => q.1)
+        · rintro ⟨a, b⟩ hq
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
+          rw [← hq.2]; exact_mod_cast hq.1
+        · rintro ⟨a, b⟩ hq ⟨c, d⟩ hq' h
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq hq'
+          simp only at h
+          have : b = d := by
+            apply Fin.ext; rw [hq.2, hq'.2]
+          subst h this; rfl
+        · intro i hi
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
+          refine ⟨(i, ⟨j, hjlt⟩), ?_, rfl⟩
+          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, rfl⟩
+          exact_mod_cast hi
+      rw [hbij]
+      -- count `i : Fin n` with `(i : ℕ) < j`: this is `Finset.Iio ⟨j, _⟩`, of card `j`.
+      have heq : ({i : Fin n | (i : ℕ) < j} : Finset _)
+          = Finset.Iio (⟨j, hjlt⟩ : Fin n) := by
+        ext i
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iio,
+          Fin.lt_def]
+      rw [heq, Fin.card_Iio]
+    convert hstep using 2
+  rw [hcard]
+
+/-- **Schwartz-Zippel with distinct coordinates.** If `p.totalDegree + n * (n - 1) / 2 < #S`
+for a sample set `S` over an integral domain, then there is an injection `φ : Fin n ↪ R` with
+all coordinates in `S` and `eval (φ ·) p ≠ 0`.
+
+Multiplying `p` by the Vandermonde difference forces the non-vanishing point to have
+pairwise-distinct coordinates. -/
+theorem exists_embedding_eval_ne_zero {n : ℕ} {p : MvPolynomial (Fin n) R} (hp : p ≠ 0)
+    (S : Finset R) (hdeg : p.totalDegree + n * (n - 1) / 2 < #S) :
+    ∃ φ : Fin n ↪ R, (∀ i, φ i ∈ S) ∧ eval (φ ·) p ≠ 0 := by
+  classical
+  set q : MvPolynomial (Fin n) R := p * vandermondeDiff R n with hq
+  -- `vandermondeDiff ≠ 0`: product of nonzero factors over a domain.
+  have hVne : vandermondeDiff R n ≠ 0 := by
+    rw [vandermondeDiff, Finset.prod_ne_zero_iff]
+    intro x hx
+    rw [Finset.mem_filter] at hx
+    rw [sub_ne_zero]
+    exact fun hXeq => (ne_of_lt hx.2) (MvPolynomial.X_injective hXeq)
+  have hqne : q ≠ 0 := mul_ne_zero hp hVne
+  -- total degree of `q` is below `#S`.
+  have hqdeg : q.totalDegree < #S := by
+    refine lt_of_le_of_lt (totalDegree_mul _ _) ?_
+    exact lt_of_le_of_lt (Nat.add_le_add_left totalDegree_vandermondeDiff_le _) hdeg
+  -- find a non-vanishing point of `q` inside `S`.
+  obtain ⟨f, hfS, hfq⟩ := exists_eval_ne_zero_of_totalDegree_lt_card_finset hqne S hqdeg
+  rw [hq, map_mul, mul_ne_zero_iff] at hfq
+  -- `f` has distinct coordinates, hence is an embedding.
+  exact ⟨⟨f, (eval_vandermondeDiff_ne_zero_iff f).mp hfq.2⟩, hfS, hfq.1⟩
+
+/-- **Distinct-coordinate Schwartz-Zippel over an arbitrary finite variable type.** For a
+nonzero `p : MvPolynomial σ R` with `σ` a `Fintype` and
+`p.totalDegree + #σ * (#σ - 1) / 2 < #S`, there is an injection `φ : σ ↪ R` with all values
+in `S` and `eval (φ ·) p ≠ 0`. -/
+theorem exists_embedding_eval_ne_zero_fintype {σ : Type*} [Fintype σ]
+    {p : MvPolynomial σ R} (hp : p ≠ 0) (S : Finset R)
+    (hdeg : p.totalDegree + Fintype.card σ * (Fintype.card σ - 1) / 2 < #S) :
+    ∃ φ : σ ↪ R, (∀ i, φ i ∈ S) ∧ eval (φ ·) p ≠ 0 := by
+  classical
+  set e : σ ≃ Fin (Fintype.card σ) := Fintype.equivFin σ with he
+  have hp'ne : renameEquiv R e p ≠ 0 := EmbeddingLike.map_ne_zero_iff.mpr hp
+  have hdeg' : (renameEquiv R e p).totalDegree = p.totalDegree := totalDegree_renameEquiv e p
+  obtain ⟨ψ, hψS, hψ⟩ := exists_embedding_eval_ne_zero hp'ne S (by rw [hdeg']; exact hdeg)
+  refine ⟨e.toEmbedding.trans ψ, fun i => hψS _, ?_⟩
+  have hkey : eval (ψ ·) (renameEquiv R e p) = eval (fun i => ψ (e i)) p := by
+    rw [renameEquiv_apply, eval_rename]
+    rfl
+  exact hkey ▸ hψ
+
+end ExistenceForms
 
 end MvPolynomial

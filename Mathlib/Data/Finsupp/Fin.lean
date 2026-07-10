@@ -5,6 +5,7 @@ Authors: Ivan Sadofschi Costa
 -/
 module
 
+public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Finsupp.Single
 
 /-!
@@ -14,6 +15,9 @@ We interpret maps `Fin n →₀ M` as `n`-tuples of elements of `M`,
 We define the following operations:
 * `Finsupp.tail` : the tail of a map `Fin (n + 1) →₀ M`, i.e., its last `n` entries;
 * `Finsupp.cons` : adding an element at the beginning of an `n`-tuple, to get an `n + 1`-tuple;
+* `Finsupp.insertNth` : adding an element at position `p` of an `n`-tuple, to get an
+  `n + 1`-tuple;
+* `Finsupp.removeNth` : removing the entry at position `p` of an `n + 1`-tuple;
 
 In this context, we prove some usual properties of `tail` and `cons`, analogous to those of
 `Data.Fin.Tuple.Basic`.
@@ -115,5 +119,52 @@ lemma cons_eq_single_zero_iff {x : M} : s.cons x = single 0 y ↔ s = 0 ∧ x = 
 
 lemma cons_eq_single_succ_iff {x : M} : s.cons x = single i.succ y ↔ s = single i y ∧ x = 0 := by
   rw [← cons_zero_single_eq_single_succ, cons_injective2.eq_iff, and_comm]
+
+/-! ### `insertNth` and `removeNth` -/
+
+section InsertNth
+
+variable (p : Fin (n + 1))
+
+/-- Insert an element at position `p` of a finitely supported tuple indexed by `Fin`, to get a
+finitely supported tuple of length `n + 1`. See `Fin.insertNth` for more details. -/
+noncomputable def insertNth (p : Fin (n + 1)) (y : M) (m : Fin n →₀ M) :
+    Fin (n + 1) →₀ M :=
+  onFinset Finset.univ (Fin.insertNth p y m) (fun _ _ => Finset.mem_univ _)
+
+/-- Remove the entry at position `p` of a finitely supported tuple indexed by `Fin`, to get a
+finitely supported tuple of length `n`. See `Fin.removeNth` for more details. -/
+noncomputable def removeNth (p : Fin (n + 1)) (m : Fin (n + 1) →₀ M) : Fin n →₀ M :=
+  onFinset Finset.univ (p.removeNth m) (fun _ _ => Finset.mem_univ _)
+
+variable (y : M) (m : Fin n →₀ M) (m' : Fin (n + 1) →₀ M)
+
+@[simp]
+theorem insertNth_apply_same : insertNth p y m p = y := by
+  simp [insertNth]
+
+@[simp]
+theorem insertNth_apply_succAbove (j : Fin n) : insertNth p y m (p.succAbove j) = m j := by
+  simp [insertNth]
+
+@[simp]
+theorem removeNth_apply (j : Fin n) : removeNth p m' j = m' (p.succAbove j) := by
+  simp [removeNth, Fin.removeNth_apply]
+
+@[simp]
+theorem insertNth_self_removeNth : insertNth p (m' p) (removeNth p m') = m' := by
+  ext j
+  refine Fin.succAboveCases p ?_ ?_ j
+  · simp
+  · intro k
+    simp
+
+theorem insertNth_right_injective :
+    Injective (insertNth p y : (Fin n →₀ M) → Fin (n + 1) →₀ M) := by
+  intro m₁ m₂ h
+  ext j
+  simpa using congrFun (congrArg DFunLike.coe h) (p.succAbove j)
+
+end InsertNth
 
 end Finsupp
