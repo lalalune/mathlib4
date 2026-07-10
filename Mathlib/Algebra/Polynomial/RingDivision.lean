@@ -61,12 +61,33 @@ theorem smul_modByMonic (c : R) (p : R[X]) : c • p %ₘ q = c • (p %ₘ q) :
             (degree_smul_le _ _).trans_lt (degree_modByMonic_lt _ hq)⟩).2
   · simp_rw [modByMonic_eq_of_not_monic _ hq]
 
+/-- The companion of `Polynomial.smul_modByMonic`. No `Monic` hypothesis is needed because in
+the non-monic case both sides are `0`. -/
+theorem smul_divByMonic (c : R) (p : R[X]) : c • p /ₘ q = c • (p /ₘ q) := by
+  by_cases hq : q.Monic
+  · rcases subsingleton_or_nontrivial R with hR | hR
+    · simp only [eq_iff_true_of_subsingleton]
+    · exact
+        (div_modByMonic_unique (c • (p /ₘ q)) (c • (p %ₘ q)) hq
+            ⟨by rw [mul_smul_comm, ← smul_add, modByMonic_add_div],
+              (degree_smul_le _ _).trans_lt (degree_modByMonic_lt _ hq)⟩).1
+  · simp_rw [divByMonic_eq_of_not_monic _ hq, smul_zero]
+
 /-- `_ %ₘ q` as an `R`-linear map. -/
 @[simps]
 def modByMonicHom (q : R[X]) : R[X] →ₗ[R] R[X] where
   toFun p := p %ₘ q
   map_add' := add_modByMonic
   map_smul' := smul_modByMonic
+
+/-- `_ /ₘ q` as an `R`-linear map.
+
+The companion of `Polynomial.modByMonicHom`. -/
+@[simps]
+def divByMonicHom (q : R[X]) : R[X] →ₗ[R] R[X] where
+  toFun p := p /ₘ q
+  map_add' := add_divByMonic
+  map_smul' := smul_divByMonic
 
 theorem mem_ker_modByMonic (hq : q.Monic) {p : R[X]} :
     p ∈ LinearMap.ker (modByMonicHom q) ↔ q ∣ p :=
