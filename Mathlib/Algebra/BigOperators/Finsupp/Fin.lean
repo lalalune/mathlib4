@@ -33,6 +33,12 @@ lemma sum_cons' [Zero M] [AddCommMonoid N] (n : ℕ) (σ : Fin n →₀ M) (i : 
   simp_rw [Fin.sum_univ_succ, cons_zero, cons_succ]
   congr
 
+lemma sum_insertNth [AddCommMonoid M] {n : ℕ} (p : Fin (n + 1)) (i : M) (σ : Fin n →₀ M) :
+    (sum (insertNth p i σ) fun _ e ↦ e) = i + sum σ (fun _ e ↦ e) := by
+  rw [sum_fintype _ _ (fun _ => rfl), sum_fintype _ _ (fun _ => rfl),
+    Fin.sum_univ_succAbove _ p]
+  simp
+
 theorem ofSupportFinite_fin_two_eq (n : Fin 2 →₀ ℕ) :
     ofSupportFinite ![n 0, n 1] (Set.toFinite _) = n := by
   rw [Finsupp.ext_iff, Fin.forall_fin_two]
